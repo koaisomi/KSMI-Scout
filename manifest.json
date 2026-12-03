@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KSMI Scout",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Find, clean and score local-business leads from Google Maps. Emails, socials, website checks, cold-email prompts, CSV and Sheets export.",
   "permissions": [
     "storage",
