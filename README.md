@@ -7,6 +7,7 @@
 **A free Chrome extension that turns Google Maps searches into a clean, scored lead list. It finds emails, social profiles and the owner on each business website, checks the website's health, scores every lead from 0 to 100, and writes a ready cold-email prompt you can paste into any AI.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-FFB162.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/koaisomi/KSMI-Scout?color=FFB162)](https://github.com/koaisomi/KSMI-Scout/releases/latest)
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-2C3B4D)
 
 <img src="docs/screenshots/popup.png" width="300" alt="KSMI Scout popup">
@@ -37,13 +38,22 @@ No account, no sign-in, no server. Everything stays in your browser until you ex
 
 ## Install
 
-1. Download this repo: **Code → Download ZIP**, then unzip it. Or clone it:
-   ```bash
-   git clone https://github.com/koaisomi/KSMI-Scout.git
-   ```
+**From a release (recommended)**
+
+1. Download `ksmi-scout-v*.zip` from the [latest release](https://github.com/koaisomi/KSMI-Scout/releases/latest) and unzip it. You get a `ksmi-scout` folder.
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the folder.
+3. Click **Load unpacked** and pick the `ksmi-scout` folder.
 4. Pin the extension from the puzzle-piece menu.
+
+Updating? Replace the folder with the new one, then click reload on the extension's card. Your leads stay.
+
+**From source**
+
+```bash
+git clone https://github.com/koaisomi/KSMI-Scout.git
+```
+
+Then load the cloned folder with **Load unpacked**.
 
 Works in Chrome, Edge, Brave and other Chromium browsers.
 
@@ -126,7 +136,7 @@ Plain JavaScript, no build step, no dependencies. You need [Node.js](https://nod
 node test/clean.test.js                      # cleaning rules and Lead Score
 node test/format.test.js                     # lead file and email prompt
 node test/e2e.js "dentist in austin tx" 6    # live run in a throwaway headless Chrome
-node package.js                              # builds dist/ksmi-scout-v<version>.zip (needs `zip`)
+node package.js                              # builds dist/ksmi-scout-v<version>.zip from the last commit
 ```
 
 The live test finds Chrome in its usual place on Windows and macOS. Set `CHROME` to use another path, and `SHOTS=<folder>` to save screenshots. After editing, click reload on `chrome://extensions`.
