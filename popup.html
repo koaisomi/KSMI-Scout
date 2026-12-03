@@ -1,0 +1,252 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  /* Koaisomi brand palette, dark-first */
+  :root {
+    --deepsea: #1B2632; --seasail: #2C3B4D; --ashville: #EEE9DF; --cloudly: #C9C1B1; --sunsettime: #FFB162; --brownishorange: #A35139;
+    --bg: var(--deepsea); --panel: #202E3C; --card: var(--seasail); --hover: #24333F; --text: var(--ashville); --muted: var(--cloudly); --faint: #8F8A80;
+    --line: rgba(238, 233, 223, .10);
+    --accent: var(--sunsettime); --accent-soft: rgba(255, 177, 98, .14); --on-accent: var(--deepsea);
+    --danger: #EE8A6C; --danger-soft: rgba(163, 81, 57, .28); --warn: #F4C56C; --warn-soft: rgba(244, 197, 108, .14);
+    --info: #A9C2DC; --info-soft: rgba(169, 194, 220, .13); --shadow: 0 16px 40px rgba(8, 13, 18, .55);
+    --spring: cubic-bezier(.22, 1, .36, 1); /* critically damped feel: fast start, no overshoot */
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 360px; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  header img { width: 30px; height: 30px; }
+  header div { flex: 1; }
+  header h1 { font-size: 14px; font-weight: 650; white-space: nowrap; }
+  header small { color: var(--muted); font-size: 11.5px; }
+  .icon-btn { color: var(--muted); padding: 6px; border-radius: 8px; display: flex; }
+  .icon-btn:hover { background: var(--card); color: var(--text); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  main { padding: 12px 16px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+  .status { background: var(--card); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+  .status-top { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+  .running .dot { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+  .done .dot { background: var(--accent); }
+  .error .dot { background: var(--danger); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent); } }
+  #state { font-size: 14px; font-weight: 650; }
+  .chip { margin-left: auto; max-width: 170px; padding: 2px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line);
+    color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #detail { color: var(--muted); overflow-wrap: anywhere; }
+  .error #detail { color: var(--danger); }
+  .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width .4s var(--spring); }
+  .bar.indeterminate i { width: 35%; animation: slide 1.3s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; display: flex; align-items: baseline; gap: 6px; }
+  .stat b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 11.5px; }
+
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--text); border-radius: 10px; padding: 9px 12px; font: inherit; font-weight: 550; cursor: pointer; transition: filter .1s, background .1s; }
+  button:hover:not(:disabled) { background: var(--card); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+  button.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+  button.wide { width: 100%; padding: 10px; font-size: 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 650; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .05em; margin: 2px 2px -4px; }
+  h2 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+  .list { border: 1px solid var(--line); border-radius: 12px; }
+  .lead { display: flex; align-items: center; gap: 8px; padding: 5px 12px; }
+  .lead + .lead { border-top: 1px solid var(--line); }
+  .lead div { flex: 1; min-width: 0; }
+  .lead b, .lead small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lead small { color: var(--muted); font-size: 11.5px; }
+  .tag { display: inline-flex; padding: 3px; border-radius: 6px; color: var(--muted); opacity: .35; }
+  .tag.on { background: var(--accent-soft); color: var(--accent); opacity: 1; }
+  .tag svg { width: 13px; height: 13px; }
+
+  details { border: 1px solid var(--line); border-radius: 12px; }
+  summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-weight: 600; }
+  summary::-webkit-details-marker { display: none; }
+  summary small { color: var(--muted); font-weight: 400; margin-left: auto; }
+  summary svg { color: var(--muted); transition: transform .3s var(--spring); }
+  details[open] summary svg.chev { transform: rotate(90deg); }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--line); }
+  .opt small { display: block; color: var(--muted); font-size: 11.5px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  fieldset:disabled { opacity: .5; }
+  .switch { position: relative; width: 34px; height: 20px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; z-index: 1; }
+  .switch i { position: absolute; inset: 0; border-radius: 10px; background: var(--line); transition: background .15s; }
+  .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--ashville); transition: transform .3s var(--spring); box-shadow: 0 1px 2px #0003; }
+  .switch input:checked + i { background: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(14px); }
+  .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+  .place-status { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+  .place-status.error { color: var(--danger); }
+  input[type=number] { width: 70px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; text-align: right; }
+
+  .check { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11.5px; margin-top: -2px; white-space: nowrap; padding: 0 2px; cursor: pointer; }
+  .check input { accent-color: var(--accent); margin: 0; }
+
+  footer { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px 10px; }
+  .link { background: none; border: none; padding: 4px 2px; gap: 0; color: var(--muted); font-size: 12px; font-weight: 450; }
+  .link:hover:not(:disabled) { background: none; color: var(--text); text-decoration: underline; }
+  .listbar { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .listbar span { flex: 1; }
+  .listbar b { color: var(--text); }
+  .listbar .warn { color: var(--warn); font-weight: 600; }
+  .mini-btn { padding: 4px 9px; font-size: 12px; border-radius: 8px; gap: 5px; }
+  .mini-btn svg { width: 13px; height: 13px; }
+  .mini-btn.suggest { border-color: var(--accent); color: var(--accent); }
+  .confirm { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .confirm-head { display: flex; align-items: center; justify-content: space-between; }
+  .confirm-head b { font-size: 13.5px; }
+  .confirm p { color: var(--muted); font-size: 12.5px; }
+  .confirm p b { color: var(--text); }
+  .confirm .row2 button { padding: 8px 6px; font-size: 12.5px; white-space: nowrap; }
+  .x { border: 0; background: none; padding: 4px; color: var(--muted); border-radius: 6px; }
+  .x:hover:not(:disabled) { background: var(--bg); color: var(--text); }
+  .quiet-danger { color: var(--danger); background: transparent; }
+  .quiet-danger:hover:not(:disabled) { background: var(--danger-soft) !important; }
+  .status.confirming #detail, .status.confirming #bar { display: none; }
+  .undo { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; }
+  .undo > svg { color: var(--accent); width: 15px; height: 15px; }
+  .undo span { flex: 1; }
+  .undo .count { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+  .link.inline { padding: 0; font-size: inherit; }
+  /* Empty state */
+  .empty-guide { display: grid; gap: 2px; border: 1px dashed var(--line); border-radius: 12px; padding: 8px 12px; }
+  .empty-guide div { display: flex; gap: 10px; align-items: center; padding: 5px 0; }
+  .empty-guide span { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .empty-guide p { display: grid; color: var(--muted); font-size: 12px; }
+  .empty-guide b { color: var(--text); font-size: 13px; }
+
+  /* Motion */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); background: var(--accent-soft); } }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bump { 50% { transform: scale(1.12); } }
+  .status.changed .status-top, .status.changed #detail { animation: fadeUp .25s ease-out; }
+  .done .dot { animation: pop .4s ease-out; }
+  .lead.enter { animation: slideIn .45s ease-out; }
+  .stat b.bump { display: inline-block; animation: bump .3s ease-out; }
+  .spinner { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; flex: none; }
+  button.success { background: var(--accent-soft) !important; border-color: transparent !important; color: var(--accent) !important; }
+  button.success svg { animation: pop .35s ease-out; }
+  section, .listbar, .undo, .confirm { animation: fadeUp .2s ease-out; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  .hidden { display: none !important; }
+
+  /* Apple-style feel: feedback on press (not release), springy easing, size-based tracking */
+  button:active:not(:disabled), .btn:active, .chip:active { transform: scale(.97); transition: transform 100ms ease-out; }
+  h1 { letter-spacing: -.015em; font-family: "Century Gothic", "TeX Gyre Adventor", system-ui, sans-serif; }
+  h2 { letter-spacing: .02em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-transparency: reduce) { :root { --line: rgba(238, 233, 223, .2); } }
+  @media (prefers-contrast: more) { :root { --line: var(--cloudly); --muted: var(--ashville); } }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icons/icon-128.png" alt="">
+    <div><h1>KSMI Scout</h1></div>
+    <button id="dashboard" title="Table, filters, columns &amp; bulk search" style="padding:6px 10px;font-size:12px"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Dashboard</button>
+    <a class="icon-btn" href="https://github.com/koaisomi/KSMI-Scout" target="_blank" title="GitHub" aria-label="GitHub">
+      <svg viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+    </a>
+  </header>
+
+  <main>
+    <section class="status" id="statusBox" role="status">
+      <div class="status-top"><span class="dot"></span><b id="state">Ready</b><span class="chip hidden" id="query"></span></div>
+      <div id="detail"></div>
+      <div class="bar hidden" id="bar"><i id="barFill"></i></div>
+      <div class="listbar hidden" id="listbar"><span id="listInfo"></span><button class="mini-btn" id="newList"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New list</button></div>
+      <div class="confirm hidden" id="confirmBox" role="alertdialog" aria-labelledby="confirmTitle">
+        <div class="confirm-head"><b id="confirmTitle">Start a new list?</b>
+          <button class="x" id="cancelNew" title="Cancel (Esc)" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <p id="confirmText"></p>
+        <div class="row2">
+          <button class="primary" id="exportNew"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg>Save CSV &amp; clear</button>
+          <button class="quiet-danger" id="discardNew">Discard &amp; clear</button>
+        </div>
+      </div>
+      <div class="undo hidden" id="undoBar" role="status">
+        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span id="undoText"></span>
+        <button class="mini-btn" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo <span class="count" id="undoCount"></span></button>
+      </div>
+    </section>
+
+    <section class="empty-guide hidden" id="emptyGuide">
+      <div><span>1</span><p><b>Search Google Maps</b>e.g. "dentist in austin tx"</p></div>
+      <div><span>2</span><p><b>Press Start scraping</b>It scrolls and opens every result</p></div>
+      <div><span>3</span><p><b>Export</b>CSV or paste into Google Sheets</p></div>
+    </section>
+    <div class="stats" id="stats">
+      <div class="stat"><b id="total">0</b><span>Leads</span></div>
+      <div class="stat"><b id="withEmail">0</b><span>Emails</span></div>
+      <div class="stat"><b id="withPhone">0</b><span>Phones</span></div>
+    </div>
+
+    <button class="primary wide" id="start"><svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/></svg>Start scraping</button>
+    <button class="danger wide hidden" id="stop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Stop</button>
+    <button class="primary wide hidden" id="openMaps"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Open Google Maps</button>
+
+    <section id="placeBox" class="hidden">
+      <h2>This business <span id="placeName"></span></h2>
+      <div class="row2" style="margin-top:8px">
+        <select id="placeLimit" aria-label="Reviews to read"><option value="10">10 reviews</option><option value="20">20 reviews</option></select>
+        <select id="placeSort" aria-label="Review order"><option value="relevant">Relevant</option><option value="newest">Newest</option><option value="lowest">Lowest</option></select>
+      </div>
+      <button class="wide" id="placeGet" style="margin-top:8px">Get info + reviews</button>
+      <p class="place-status" id="placeStatus" role="status" aria-live="polite"></p>
+      <div class="row2 hidden" id="placeActions" style="margin-top:8px">
+        <button id="placeSave">Save lead file</button>
+        <button id="placeCopy">Copy email prompt</button>
+      </div>
+    </section>
+
+    <section id="latest" class="hidden">
+      <h2>Latest leads <span id="more"></span></h2>
+      <div class="list" id="leadList" style="margin-top:8px"></div>
+    </section>
+
+    <section id="exportBox">
+      <h2>Export <span id="exportNote"></span></h2>
+      <div class="row2" style="margin-top:8px">
+        <button id="csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg><span id="csvLabel">Download CSV</span></button>
+        <button id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span id="copyLabel">Copy for Sheets</span></button>
+      </div>
+    </section>
+
+    <details id="optionsBox">
+      <summary><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>Options<small id="optSummary"></small></summary>
+      <fieldset id="options">
+        <div class="opt"><div><b>Max leads</b><small>0 = everything Maps shows</small></div>
+          <input type="number" id="max" min="0" step="10" value="0" aria-label="Max leads"></div>
+        <div class="opt"><div><b>Find emails &amp; socials</b><small>Visits each business website</small></div>
+          <label class="switch"><input type="checkbox" id="enrich" checked aria-label="Find emails and socials"><i></i></label></div>
+        <div class="opt"><div><b>Skip leads exported before</b><small><span id="seenCount">0</span> remembered · <button class="link inline" id="resetSeen">Forget</button></small></div>
+          <label class="switch"><input type="checkbox" id="skipSeen" checked aria-label="Skip already exported leads"><i></i></label></div>
+      </fieldset>
+    </details>
+  </main>
+
+  <script src="clean.js"></script>
+  <script src="format.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
