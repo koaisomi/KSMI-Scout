@@ -10,7 +10,7 @@
 [![Latest release](https://img.shields.io/github/v/release/koaisomi/KSMI-Scout?color=FFB162)](https://github.com/koaisomi/KSMI-Scout/releases/latest)
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-2C3B4D)
 
-<img src="docs/screenshots/popup.png" width="300" alt="KSMI Scout popup">
+<img src="docs/screenshots/popup.gif" width="300" alt="KSMI Scout popup opening, each block rising in turn">
 
 </div>
 
@@ -82,9 +82,9 @@ Tips:
 
 <img src="docs/screenshots/dashboard.png" alt="Dashboard with Lead Score column">
 
-Click a row for every detail, set the lead status, copy any field, or copy an email prompt for that lead.
+Click a row for every detail, set the lead status, copy any field, or copy an email prompt for that lead. The panel slides in from the right, ↑ / ↓ step through leads, and it slides back out when you close it.
 
-<img src="docs/screenshots/lead-details.png" alt="Lead details with Email prompt button">
+<img src="docs/screenshots/drawer.gif" alt="Lead details sliding in, stepping to the next lead, and sliding out">
 
 ### Hot leads
 
@@ -92,7 +92,9 @@ Click a row for every detail, set the lead status, copy any field, or copy an em
 
 ### Report
 
-<img src="docs/screenshots/report.png" alt="Lead report">
+<img src="docs/screenshots/report.gif" alt="Switching to the Report tab: the tab bar slides over and the cards rise in">
+
+Motion is built on the [BrewedOps Motion Library](https://brewedops.cloud/motionlibrary/): one spring curve, cards that rise in 22 ms apart, and sheets that leave the way they came in. If your system asks for less motion, it all becomes short fades.
 
 ## How the Lead Score works
 
