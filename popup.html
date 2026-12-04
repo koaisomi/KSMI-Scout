@@ -12,6 +12,10 @@
     --danger: #EE8A6C; --danger-soft: rgba(163, 81, 57, .28); --warn: #F4C56C; --warn-soft: rgba(244, 197, 108, .14);
     --info: #A9C2DC; --info-soft: rgba(169, 194, 220, .13); --shadow: 0 16px 40px rgba(8, 13, 18, .55);
     --spring: cubic-bezier(.22, 1, .36, 1); /* critically damped feel: fast start, no overshoot */
+    --spring-dur: 587ms; /* BrewedOps Motion Library */
+    --sheet: cubic-bezier(.32, .72, 0, 1); /* BrewedOps drawer / sheet curve */
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px rgba(0, 0, 0, .28);
+    --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, .35), 0 20px 44px rgba(0, 0, 0, .45);
     color-scheme: dark;
   }
   * { box-sizing: border-box; margin: 0; }
@@ -138,24 +142,33 @@
   .empty-guide b { color: var(--text); font-size: 13px; }
 
   /* Motion */
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } }
-  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); background: var(--accent-soft); } }
-  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  /* BrewedOps Motion Library recipes: card-in (rise + settle, 22 ms stagger), pop, spring 587 ms */
+  @keyframes card-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-6px) scale(.985); background: var(--accent-soft); } }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes bump { 50% { transform: scale(1.12); } }
-  .status.changed .status-top, .status.changed #detail { animation: fadeUp .25s ease-out; }
-  .done .dot { animation: pop .4s ease-out; }
-  .lead.enter { animation: slideIn .45s ease-out; }
-  .stat b.bump { display: inline-block; animation: bump .3s ease-out; }
+  .status.changed .status-top, .status.changed #detail { animation: card-in 520ms var(--spring) backwards; }
+  .status.changed #detail { animation-delay: 44ms; }
+  .done .dot { animation: pop var(--spring-dur) var(--spring); }
+  .lead.enter { animation: slideIn var(--spring-dur) var(--spring); }
+  .stat b.bump { display: inline-block; animation: bump .3s var(--spring); }
   .spinner { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; flex: none; }
   button.success { background: var(--accent-soft) !important; border-color: transparent !important; color: var(--accent) !important; }
-  button.success svg { animation: pop .35s ease-out; }
-  section, .listbar, .undo, .confirm { animation: fadeUp .2s ease-out; }
+  button.success svg { animation: pop var(--spring-dur) var(--spring); }
+  /* Opening the popup: each block rises in turn, 22 ms apart (BrewedOps card-in stagger). */
+  main > * { animation: card-in 520ms var(--spring) backwards; animation-delay: calc(var(--i, 0) * 22ms); }
+  main > :nth-child(2) { --i: 1; } main > :nth-child(3) { --i: 2; } main > :nth-child(4) { --i: 3; } main > :nth-child(5) { --i: 4; }
+  main > :nth-child(6) { --i: 5; } main > :nth-child(7) { --i: 6; } main > :nth-child(8) { --i: 7; } main > :nth-child(n+9) { --i: 8; }
+  .listbar, .undo, .confirm, details[open] > fieldset { animation: card-in 520ms var(--spring) backwards; }
+  .stat { transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--spring); }
+  .stat:hover { transform: translateY(-1px); box-shadow: var(--shadow-card); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   .hidden { display: none !important; }
 
   /* Apple-style feel: feedback on press (not release), springy easing, size-based tracking */
-  button:active:not(:disabled), .btn:active, .chip:active { transform: scale(.97); transition: transform 100ms ease-out; }
+  button:active:not(:disabled), .btn:active, .chip:active { transform: scale(.97); transition: transform 90ms ease-out; }
   h1 { letter-spacing: -.015em; font-family: "Century Gothic", "TeX Gyre Adventor", system-ui, sans-serif; }
   h2 { letter-spacing: .02em; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

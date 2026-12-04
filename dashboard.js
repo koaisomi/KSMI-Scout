@@ -63,13 +63,38 @@ const rows = () => {
   });
 };
 
+// ---- Motion (BrewedOps Motion Library) ----------------------------------------------------------
+// `is-entering` plays the card-in stagger once; each item gets --i for its 22 ms step.
+const enter = (el, items) => {
+  items.forEach((x, i) => x.style.setProperty('--i', i));
+  el.classList.remove('is-entering'); void el.offsetWidth; el.classList.add('is-entering');
+  clearTimeout(el._enterT);
+  el._enterT = setTimeout(() => el.classList.remove('is-entering'), 900);
+};
+// One indicator bar springs between tabs (BrewedOps side-indicator), measured from the active tab.
+const tabInd = Object.assign(document.createElement('i'), { className: 'tab-ind no-anim' });
+document.querySelector('.tabs').append(tabInd);
+const moveTabInd = () => {
+  const on = document.querySelector('.tab.on');
+  if (!on) return;
+  tabInd.style.width = `${on.offsetWidth}px`;
+  tabInd.style.transform = `translateX(${on.offsetLeft}px)`;
+};
+addEventListener('resize', () => { tabInd.classList.add('no-anim'); moveTabInd(); requestAnimationFrame(() => tabInd.classList.remove('no-anim')); });
+// Glass header once content scrolls under it.
+const head = document.querySelector('header');
+addEventListener('scroll', () => head.classList.toggle('scrolled', scrollY > 4), { passive: true });
+
 // ---- Tabs --------------------------------------------------------------------------------------
 const showTab = (tab) => {
   for (const b of document.querySelectorAll('.tab')) b.classList.toggle('on', b.dataset.tab === tab);
   $('leadsView').classList.toggle('hidden', tab !== 'leads');
   $('reportView').classList.toggle('hidden', tab !== 'report');
   history.replaceState(null, '', tab === 'report' ? '#report' : '#');
-  if (tab === 'report') renderReport();
+  if (tab === 'report') { renderReport(); enter($('reportView'), [...$('reportView').querySelectorAll('.kpi, .card')]); }
+  else enter($('table'), [...$('table').tBodies[0].rows]);
+  moveTabInd();
+  requestAnimationFrame(() => tabInd.classList.remove('no-anim')); // first placement jumps, later ones spring
 };
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => showTab(b.dataset.tab);
 const currentTab = () => (location.hash === '#report' ? 'report' : 'leads');
@@ -205,6 +230,7 @@ const cellHtml = (col, r) => {
   return [esc(v), ''];
 };
 
+let lastView = '';
 const renderTable = () => {
   const cols = visibleCols(), list = rows(), size = pageSize();
   const pages = Math.max(1, Math.ceil(list.length / size));
@@ -216,6 +242,7 @@ const renderTable = () => {
   const pageSel = slice.length && slice.every((r) => selected.has(r['Place ID']));
   $('table').tHead.innerHTML = `<tr><th class="sel"><input type="checkbox" id="selPage"${pageSel ? ' checked' : ''} aria-label="Select this page"></th>${cols
     .map((c) => `<th data-col="${esc(c)}" class="${c === 'Company Name' ? 'name ' : ''}${sort.col === c ? 'sorted' : ''}">${esc(c)}${sort.col === c ? (sort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr>`;
+  const view = JSON.stringify([page, size, sort, filters(), cols]);
   $('table').tBodies[0].innerHTML = slice.map((r) => {
     const id = esc(r['Place ID']), on = selected.has(r['Place ID']);
     return `<tr data-id="${id}"${on ? ' class="selected"' : ''}><td class="sel"><input type="checkbox"${on ? ' checked' : ''} aria-label="Select row"></td>${cols.map((c) => {
@@ -223,6 +250,7 @@ const renderTable = () => {
       return `<td${cls ? ` class="${cls}"` : ''}${c === 'Socials' ? '' : ` title="${esc(r[c])}"`}>${html}</td>`;
     }).join('')}</tr>`;
   }).join('');
+  if (view !== lastView) { lastView = view; enter($('table'), [...$('table').tBodies[0].rows]); }
 
   const empty = !list.length;
   $('table').classList.toggle('hidden', empty);
@@ -267,7 +295,7 @@ $('table').addEventListener('click', (e) => {
     return renderTable();
   }
   if (e.target.closest('a')) return; // let links open
-  openDrawer(tr.dataset.id);
+  openDrawer(tr.dataset.id, true);
 });
 
 // ---- Selection bar -----------------------------------------------------------------------------
@@ -328,7 +356,7 @@ const kvValue = (col, v) => {
   if (col === 'Review Count') return fmt(v);
   return esc(v);
 };
-const openDrawer = (id) => {
+const openDrawer = (id, fresh = false) => {
   const r = MLS.withChains(leads).find((l) => l['Place ID'] === id);
   if (!r) return closeDrawer();
   openId = id;
@@ -350,7 +378,11 @@ const openDrawer = (id) => {
     <div class="drawer-body">${GROUPS.map(([title, cols]) => `<div class="group"><h3>${title}</h3>${cols.map((c) => `
       <div class="kv"><span>${esc(c)}</span><div>${kvValue(c, r[c])}</div>${r[c] ? `<button class="copy" data-copy="${esc(r[c])}" title="Copy" aria-label="Copy ${esc(c)}">${COPY_ICON}</button>` : '<i></i>'}</div>`).join('')}</div>`).join('')}
     </div>`;
-  $('drawer').style.animation = $('drawer').classList.contains('hidden') ? '' : 'none'; // animate only when first opened
+  const wasClosed = $('drawer').classList.contains('hidden') || $('drawer').classList.contains('closing');
+  $('drawer').classList.remove('closing'); $('backdrop').classList.remove('closing'); // grabbing it mid-close reopens it
+  $('drawer').style.animation = wasClosed ? '' : 'none'; // the sheet slides in only when first opened
+  if (fresh || wasClosed) { $('drawer').classList.remove('fresh'); void $('drawer').offsetWidth; $('drawer').classList.add('fresh'); }
+  else $('drawer').classList.remove('fresh');
   $('drawer').classList.remove('hidden');
   $('backdrop').classList.remove('hidden');
   $('dClose').onclick = closeDrawer;
@@ -371,9 +403,25 @@ const stepDrawer = (d) => {
   if (!next) return;
   page = Math.floor((at + d) / pageSize()) + 1;
   renderTable();
-  openDrawer(next);
+  openDrawer(next, true);
 };
-const closeDrawer = () => { openId = null; $('drawer').classList.add('hidden'); $('backdrop').classList.add('hidden'); };
+const closeDrawer = () => {
+  openId = null;
+  const d = $('drawer'), b = $('backdrop');
+  if (d.classList.contains('hidden')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.classList.add('hidden'); b.classList.add('hidden'); return; }
+  // openDrawer sets an inline `animation: none` on refreshes; clear it or the exit can never play (and never ends).
+  d.style.animation = '';
+  d.classList.add('closing'); b.classList.add('closing'); // leave the way it came in: back out to the right
+  const done = () => {
+    clearTimeout(d._closeT);
+    if (!d.classList.contains('closing')) return; // reopened mid-close
+    d.classList.remove('closing'); b.classList.remove('closing'); d.classList.add('hidden'); b.classList.add('hidden');
+  };
+  d.onanimationend = (e) => { if (e.target === d) done(); }; // ignore animations bubbling up from inside the drawer
+  clearTimeout(d._closeT);
+  d._closeT = setTimeout(done, 500); // backup if the browser skips the animation
+};
 $('backdrop').onclick = closeDrawer;
 $('drawer').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-copy]');
@@ -543,7 +591,7 @@ $('reportView').addEventListener('click', (e) => {
   const q = e.target.closest('[data-query]');
   if (q) { setFilters({ query: q.dataset.query }); return showTab('leads'); }
   const o = e.target.closest('[data-open]');
-  if (o) return openDrawer(o.dataset.open);
+  if (o) return openDrawer(o.dataset.open, true);
   const go = e.target.closest('[data-go]');
   if (go) { const { chip } = JSON.parse(go.dataset.go); setFilters(CHIPS.find((c) => c.key === chip).set(true)); showTab('leads'); }
 });
